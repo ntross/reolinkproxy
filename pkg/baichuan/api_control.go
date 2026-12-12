@@ -90,7 +90,7 @@ func (c *Client) SirenHubTimes(ctx context.Context, times int) error {
 
 // SetWhiteLed enables or disables the white LED (floodlight).
 func (c *Client) SetWhiteLed(ctx context.Context, channel uint8, status int) error {
-	_, err := c.execCommand(ctx, msgIDWhiteLedSet, channel, xmlFloodlightManualBody{
+	_, err := c.execCommand(ctx, msgIDFloodlightManual, channel, xmlFloodlightManualBody{
 		FloodlightManual: xmlFloodlightManual{Version: "1.1", ChannelID: channel, Status: status, Duration: 180},
 	})
 	return err

@@ -56,6 +56,7 @@ const (
 	msgIDAudioCfgSet                = 265
 	msgIDZoomFocusGet               = 294 // <StartZoomFocus> position read
 	msgIDZoomFocusSet               = 295 // <StartZoomFocus> absolute zoom/focus move
+	msgIDFloodlightManual           = 288 // <FloodlightManual> manual floodlight on/off with duration
 	msgIDWhiteLedGet                = 289
 	msgIDWhiteLedSet                = 290
 	msgIDAiAlarmGet                 = 342
