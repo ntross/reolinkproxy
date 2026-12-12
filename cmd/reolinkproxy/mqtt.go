@@ -7,6 +7,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
@@ -48,6 +49,14 @@ func connectMQTT(cfg MQTTConfig) (mqtt.Client, error) {
 	opts.OnConnect = func(c mqtt.Client) {
 		log.Printf("mqtt: connected to broker at %s", cfg.Broker)
 		c.Publish(lwtTopic, 1, true, "ready")
+		// The client uses a clean session, so the broker forgets our
+		// subscriptions when the connection drops. Re-subscribe on every
+		// (re)connect or control commands stop arriving after a broker blip.
+		mqttResubscribe.Lock()
+		for _, fn := range mqttResubscribe.fns {
+			fn(c)
+		}
+		mqttResubscribe.Unlock()
 	}
 
 	opts.OnConnectionLost = func(_ mqtt.Client, err error) {
@@ -61,6 +70,13 @@ func connectMQTT(cfg MQTTConfig) (mqtt.Client, error) {
 	}
 
 	return client, nil
+}
+
+// mqttResubscribe holds each camera's subscribe function so OnConnect can
+// replay them after a reconnect.
+var mqttResubscribe struct {
+	sync.Mutex
+	fns []func(mqtt.Client)
 }
 
 func registerCameraMQTT(ctx context.Context, client mqtt.Client, cfg MQTTConfig, device *CameraDevice, camName string, channel uint8, motion *cameraMotionState, batteryCamera bool) {
@@ -82,12 +98,17 @@ func registerCameraMQTT(ctx context.Context, client mqtt.Client, cfg MQTTConfig,
 	motionStateTopic := fmt.Sprintf("%s/%s/status/motion", cfg.Topic, camName)
 	client.Publish(motionStateTopic, 1, true, "off")
 
-	// Subscribe to control topics
+	// Subscribe to control topics, and again after every reconnect.
 	controlTopic := fmt.Sprintf("%s/%s/control/#", cfg.Topic, camName)
-	client.Subscribe(controlTopic, 1, s.handleControl)
-
 	queryTopic := fmt.Sprintf("%s/%s/query/#", cfg.Topic, camName)
-	client.Subscribe(queryTopic, 1, s.handleQuery)
+	subscribe := func(c mqtt.Client) {
+		c.Subscribe(controlTopic, 1, s.handleControl)
+		c.Subscribe(queryTopic, 1, s.handleQuery)
+	}
+	mqttResubscribe.Lock()
+	mqttResubscribe.fns = append(mqttResubscribe.fns, subscribe)
+	mqttResubscribe.Unlock()
+	subscribe(client)
 
 	if motion == nil {
 		return
