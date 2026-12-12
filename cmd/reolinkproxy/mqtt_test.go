@@ -53,6 +53,13 @@ func TestHAEntityDiscoveryPayloads(t *testing.T) {
 			wantTopics: []string{"reolinkproxy/front/control/siren"},
 		},
 		{
+			name: "spotlight switch drives the floodlight control topic",
+			entity: haEntityConfig{
+				CommandTopic: s.controlTopic("floodlight"),
+			},
+			wantTopics: []string{"reolinkproxy/front/control/floodlight"},
+		},
+		{
 			name: "battery sensor reads the status topic",
 			entity: haEntityConfig{
 				StateTopic: s.statusTopic("battery_level"),

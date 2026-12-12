@@ -106,6 +106,16 @@ func (s *mqttService) publishEntityDiscovery() {
 		Device:       device,
 	})
 
+	s.publishDiscovery("switch", s.camName+"_floodlight", haEntityConfig{
+		Name:         fmt.Sprintf("%s Spotlight", s.camName),
+		UniqueID:     s.camName + "_floodlight",
+		CommandTopic: s.controlTopic("floodlight"),
+		PayloadOn:    "on",
+		PayloadOff:   "off",
+		Optimistic:   true,
+		Device:       device,
+	})
+
 	s.publishDiscovery("switch", s.camName+"_autofocus", haEntityConfig{
 		Name:         fmt.Sprintf("%s Auto Focus", s.camName),
 		UniqueID:     s.camName + "_autofocus",

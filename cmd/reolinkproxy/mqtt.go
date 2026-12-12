@@ -194,6 +194,14 @@ func (s *mqttService) handleControl(client mqtt.Client, msg mqtt.Message) {
 					return bc.Siren(ctx, s.channel, 0)
 				}
 				return nil
+			case "floodlight":
+				switch strings.ToLower(strings.TrimSpace(payload)) {
+				case "on":
+					return bc.SetWhiteLed(ctx, s.channel, 1)
+				case "off":
+					return bc.SetWhiteLed(ctx, s.channel, 0)
+				}
+				return fmt.Errorf("invalid floodlight payload: %s", payload)
 			case "privacy":
 				switch strings.ToLower(strings.TrimSpace(payload)) {
 				case "on":
